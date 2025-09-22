@@ -3,119 +3,114 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>Mozaika Web — MVP (lokalnie, w przeglądarce)</title>
+<title>Mozaika Web — ΔE/CIELab + gamma (MVP)</title>
 <style>
-  :root { --bg:#0b0c10; --ink:#e8f0fe; --accent:#59d; --muted:#8aa; --warn:#ffcc00; }
+  :root { --bg:#0b0c10; --ink:#e8f0fe; --accent:#59d; --muted:#8aa; }
   * { box-sizing:border-box; }
-  body { margin:0; background:var(--bg); color:var(--ink); font: 14px/1.4 system-ui,Segoe UI,Roboto,Ubuntu; }
-  header { padding:14px 18px; border-bottom:1px solid #1d2630; position:sticky; top:0; background:linear-gradient(180deg, rgba(11,12,16,.98), rgba(11,12,16,.92)); backdrop-filter: blur(6px); z-index:3; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:14px/1.4 system-ui,Segoe UI,Roboto,Ubuntu; }
+  header { padding:14px 18px; border-bottom:1px solid #1d2630; position:sticky; top:0; background:linear-gradient(180deg, rgba(11,12,16,.98), rgba(11,12,16,.92)); backdrop-filter:blur(6px); z-index:3; }
   h1 { margin:0 0 6px; font-size:18px; }
   .row { display:flex; flex-wrap:wrap; gap:12px; align-items:flex-end; }
   label { display:block; font-size:12px; color:var(--muted); margin-bottom:6px; }
   .ctrl { background:#11151b; border:1px solid #1d2630; border-radius:12px; padding:10px 12px; }
   input[type="file"] { width:100%; }
-  select, input[type="number"], input[type="text"], button { background:#0f141a; color:var(--ink); border:1px solid #273141; border-radius:10px; padding:8px 10px; }
+  select, input[type="number"], button { background:#0f141a; color:var(--ink); border:1px solid #273141; border-radius:10px; padding:8px 10px; }
   button { cursor:pointer; }
   button.primary { background:var(--accent); border-color:#78a8ff; color:#fff; font-weight:600; }
   button:disabled { opacity:.6; cursor:not-allowed; }
   .grow { flex:1 1 240px; min-width:220px; }
-  .small { width:130px; }
-  .checkbox { display:flex; align-items:center; gap:8px; user-select:none; }
+  .small { width:140px; }
   .bar { height:8px; background:#0f141a; border:1px solid #273141; border-radius:999px; overflow:hidden; }
-  .bar > div { height:100%; width:0; background:linear-gradient(90deg, #59d, #7ef); transition: width .2s ease; }
+  .bar > div { height:100%; width:0; background:linear-gradient(90deg, #59d, #7ef); transition:width .2s ease; }
   main { display:grid; grid-template-columns: 340px 1fr; gap:16px; padding:16px; }
   @media (max-width: 980px) { main { grid-template-columns: 1fr; } }
   .panel { background:#0f1319; border:1px solid #1e2835; border-radius:16px; padding:14px; }
   .preview-wrap { position:relative; background:#0a0d12; border:1px dashed #2a3545; border-radius:14px; min-height:320px; display:flex; align-items:center; justify-content:center; overflow:auto; }
   canvas { max-width:100%; height:auto; image-rendering: pixelated; }
   .note { color:#a8b0c0; font-size:12px; }
-  footer { padding:10px 16px 18px; color:#99a7bd; }
   .kbd { display:inline-block; border:1px solid #273141; background:#111720; padding:0 6px; border-radius:6px; font-size:12px; }
 </style>
 </head>
 <body>
-  <header>
-    <h1>Mozaika Web — MVP (bezserwerowo)</h1>
-    <div class="row">
-      <div class="ctrl grow">
-        <label>Folder/kolekcja kafli (wiele plików JPG/PNG). <span class="note">Na iOS wybierz wiele plików. Na desktopie możesz wskazać folder.</span></label>
-        <input id="tilesInput" type="file" accept="image/*" multiple webkitdirectory />
-      </div>
-      <div class="ctrl grow">
-        <label>Obraz docelowy (na który ułożymy mozaikę)</label>
-        <input id="targetInput" type="file" accept="image/*" />
-      </div>
-      <div class="ctrl">
-        <label>Rozmiar kafla (px)</label>
-        <select id="tileSize">
-          <option>4</option><option>8</option><option>16</option><option selected>32</option><option>64</option><option>128</option>
-        </select>
-      </div>
-      <div class="ctrl">
-        <label>Tryb</label>
-        <select id="mode">
-          <option value="photo" selected>Foto‑mozaika (z miniaturek)</option>
-          <option value="virtual">Virtual Tiles (same kolory)</option>
-          <option value="gray">Foto‑mozaika (dopasowanie jasności)</option>
-        </select>
-      </div>
-      <div class="ctrl small">
-        <button id="buildBtn" class="primary" disabled>Zbuduj mozaikę</button>
-      </div>
-      <div class="ctrl small">
-        <button id="savePNG" disabled>Eksport PNG…</button>
-      </div>
+<header>
+  <h1>Mozaika Web — ΔE/CIELab + gamma (MVP)</h1>
+  <div class="row">
+    <div class="ctrl grow">
+      <label>Kolekcja kafli (JPG/PNG, wiele plików lub folder)</label>
+      <input id="tilesInput" type="file" accept="image/*" multiple webkitdirectory>
     </div>
-    <div class="row" style="margin-top:8px">
-      <div class="grow">
-        <div class="bar"><div id="progress"></div></div>
-        <div id="status" class="note" style="margin-top:6px; min-height:1.2em;">Gotowe.</div>
-      </div>
+    <div class="ctrl grow">
+      <label>Obraz docelowy</label>
+      <input id="targetInput" type="file" accept="image/*">
     </div>
-  </header>
+    <div class="ctrl">
+      <label>Rozmiar kafla (px)</label>
+      <select id="tileSize">
+        <option>4</option><option>8</option><option>16</option><option selected>32</option><option>64</option><option>128</option>
+      </select>
+    </div>
+    <div class="ctrl">
+      <label>Tryb</label>
+      <select id="mode">
+        <option value="photo" selected>Foto-mozaika (CIELab ΔE)</option>
+        <option value="gray">Dopasowanie jasności (luma601)</option>
+        <option value="virtual">Virtual Tiles (same kolory)</option>
+      </select>
+    </div>
+    <div class="ctrl small">
+      <button id="buildBtn" class="primary" disabled>Zbuduj mozaikę</button>
+    </div>
+    <div class="ctrl small">
+      <button id="savePNG" disabled>Eksport PNG…</button>
+    </div>
+  </div>
+  <div class="row" style="margin-top:8px">
+    <div class="grow">
+      <div class="bar"><div id="progress"></div></div>
+      <div id="status" class="note" style="margin-top:6px; min-height:1.2em;">Gotowe. (Działa w 100% lokalnie — brak uploadu)</div>
+    </div>
+  </div>
+</header>
 
-  <main>
-    <section class="panel">
-      <h3 style="margin-top:0">Instrukcja (MVP)</h3>
-      <ol>
-        <li>Wskaż folder/kolekcję kafli (miniatury zdjęć, z których budujemy mozaikę).</li>
-        <li>Wybierz obraz docelowy.</li>
-        <li>Ustaw rozmiar kafla i tryb, kliknij <span class="kbd">Zbuduj mozaikę</span>.</li>
-        <li>Gdy podgląd się pojawi, użyj <span class="kbd">Eksport PNG…</span>.</li>
-      </ol>
-      <p class="note">Wersja przeglądarkowa działa całkowicie lokalnie (bez wysyłania plików). Duże plakaty i tysiące zdjęć mogą zajmować sporo pamięci — zaczynaj od mniejszego rozmiaru kafla (np. 16–32 px).</p>
-      <details>
-        <summary>Założenia techniczne / ograniczenia</summary>
-        <ul>
-          <li>Brak dostępu do całych dysków — przeglądarka działa tylko na wybranych plikach (bezpiecznie).</li>
-          <li>iPhone/iOS Safari: brak pełnego wsparcia wyboru folderu, ale działa wybór wielu plików (z Rolki aparatu / Plików).</li>
-          <li>PDF i kafelkowanie A4/A3 dołożymy w kolejnym kroku (możliwe przez <em>pdf-lib</em> / <em>jsPDF</em> w czystym HTML).</li>
-        </ul>
-      </details>
-    </section>
+<main>
+  <section class="panel">
+    <h3 style="margin-top:0">Instrukcja</h3>
+    <ol>
+      <li>Wskaż wiele zdjęć jako kafle (lub folder na desktopie).</li>
+      <li>Wybierz obraz docelowy.</li>
+      <li>Ustaw rozmiar kafla i naciśnij <span class="kbd">Zbuduj mozaikę</span>.</li>
+      <li>Użyj <span class="kbd">Eksport PNG…</span> aby zapisać wynik.</li>
+    </ol>
+    <p class="note">Prywatność: pliki pozostają w przeglądarce; brak połączeń sieciowych; eksport PNG nie zawiera EXIF/GPS.</p>
+    <details>
+      <summary>Ustawienia zgodne z wersją Python</summary>
+      <ul>
+        <li>Średnia barw w przestrzeni liniowej (gamma-2.2).</li>
+        <li>Dobór kafla w CIELab (ΔE76).</li>
+        <li>Domyślne próbkowanie 5×5 (możesz zmienić w kodzie na 16×16).</li>
+      </ul>
+    </details>
+  </section>
 
-    <section class="panel">
-      <div class="preview-wrap">
-        <canvas id="mosaicCanvas"></canvas>
-      </div>
-    </section>
-  </main>
+  <section class="panel">
+    <div class="preview-wrap">
+      <canvas id="mosaicCanvas"></canvas>
+    </div>
+  </section>
+</main>
 
-  <footer>
-    
-    <span class="note">© Mozaika Web — MVP. Działa offline, można hostować na GitHub Pages (wrzuć ten plik jako <b>index.html</b>).</span>
-  </footer>
+<footer style="padding:10px 16px 18px; color:#99a7bd;">
+  © Mozaika Web — offline / no-upload. Hostuj jako GitHub Pages (plik <b>index.html</b> w root).
+</footer>
 
 <script>
 (() => {
-  // ====== Prosty logger stanu ======
-  const qs = sel => document.querySelector(sel);
+  const qs = s => document.querySelector(s);
   const statusEl = qs('#status');
   const progEl = qs('#progress');
-  function setStatus(msg) { statusEl.textContent = msg; }
-  function setProgress(frac) { progEl.style.width = Math.max(0, Math.min(1, frac))*100 + '%'; }
+  function setStatus(m){ statusEl.textContent = m; }
+  function setProgress(f){ progEl.style.width = (Math.max(0,Math.min(1,f))*100)+'%'; }
 
-  // ====== Kontrolki ======
   const tilesInput = qs('#tilesInput');
   const targetInput = qs('#targetInput');
   const tileSizeSel = qs('#tileSize');
@@ -125,43 +120,45 @@
   const canvas = qs('#mosaicCanvas');
   const ctx = canvas.getContext('2d', { willReadFrequently:true });
 
-  // Bufory i dane pomocnicze
-  /** @type {{name:string, img:HTMLImageElement, avg:[number,number,number], y:number}|[]} */
-  let tileRecords = [];
-  let targetImg = null; // HTMLImageElement
-  let lastCols = 0, lastRows = 0, lastTileSize = 0;
+  let tileRecords = [];            // {name, img, avg:[r,g,b], y:luma}
+  let tileRecordsSortedByY = null; // cache posortowanych po jasności
+  let targetImg = null;
+  let lastCols=0, lastRows=0, lastTileSize=0;
 
-  function enableBuildIfReady() {
-    buildBtn.disabled = !(targetImg && (modeSel.value === 'virtual' || tileRecords.length > 0));
+  function enableBuildIfReady(){
+    buildBtn.disabled = !(targetImg && (modeSel.value==='virtual' || tileRecords.length>0));
   }
 
+  // === wejście kafli ===
   tilesInput.addEventListener('change', async () => {
-    if (!tilesInput.files?.length) { tileRecords = []; enableBuildIfReady(); return; }
+    if (!tilesInput.files?.length){ tileRecords=[]; tileRecordsSortedByY=null; enableBuildIfReady(); return; }
     setStatus('Wczytuję kafle…'); setProgress(0);
 
-    // Odczyt obrazów i obliczenie średniego koloru
     tileRecords = [];
+    tileRecordsSortedByY = null;
     const files = Array.from(tilesInput.files).filter(f => f.type.startsWith('image/'));
     const N = files.length;
-    const tmpCanvas = document.createElement('canvas');
-    const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently:true });
-    tmpCanvas.width = tmpCanvas.height = 16; // mean16 (zgodnie z Twoim Pythonem)
 
-    for (let i=0;i<N;i++) {
+    // zgodnie z wersją python – mean z 5×5 (możesz zmienić na 16×16)
+    const SAMPLE = 5;
+    const tmpCanvas = document.createElement('canvas');
+    tmpCanvas.width = tmpCanvas.height = SAMPLE;
+    const tmpCtx = tmpCanvas.getContext('2d', { willReadFrequently:true });
+
+    for (let i=0;i<N;i++){
       const f = files[i];
-      try {
+      try{
         const img = await fileToImage(f);
-        // Przytnij do kwadratu (środek) — jak w wersji desktop
+        // central crop do kwadratu (jeśli Twoja Pythonowa wersja inaczej – łatwo zmienimy)
         const s = Math.min(img.naturalWidth, img.naturalHeight);
-        const sx = Math.floor((img.naturalWidth - s) / 2);
-        const sy = Math.floor((img.naturalHeight - s) / 2);
-        tmpCtx.clearRect(0,0,16,16);
-        tmpCtx.drawImage(img, sx, sy, s, s, 0, 0, 16, 16);
-        const avg = averageRGB(tmpCtx.getImageData(0,0,16,16).data);
-        tileRecords.push({ name:f.name, img, avg, y: (avg[0]+avg[1]+avg[2]) / 3 });
-      } catch(err) {
-        console.warn('Pominięto plik:', f.name, err);
-      }
+        const sx = Math.floor((img.naturalWidth - s)/2);
+        const sy = Math.floor((img.naturalHeight - s)/2);
+        tmpCtx.clearRect(0,0,SAMPLE,SAMPLE);
+        tmpCtx.drawImage(img, sx, sy, s, s, 0, 0, SAMPLE, SAMPLE);
+        const avg = averageRGB_gammaCorrected(tmpCtx.getImageData(0,0,SAMPLE,SAMPLE).data);
+        const y = luma601(avg[0], avg[1], avg[2]);
+        tileRecords.push({ name:f.name, img, avg, y });
+      }catch(e){ console.warn('Pominięto plik:', f.name, e); }
       if (i % 8 === 0) setProgress((i+1)/N);
     }
     setProgress(1);
@@ -169,66 +166,58 @@
     enableBuildIfReady();
   });
 
+  // === wejście celu ===
   targetInput.addEventListener('change', async () => {
-    if (!targetInput.files?.[0]) { targetImg = null; enableBuildIfReady(); return; }
-    try {
+    if (!targetInput.files?.[0]){ targetImg=null; enableBuildIfReady(); return; }
+    try{
       targetImg = await fileToImage(targetInput.files[0]);
       setStatus(`Cel: ${targetInput.files[0].name} (${targetImg.naturalWidth}×${targetImg.naturalHeight})`);
-    } catch(err) {
-      setStatus('Błąd wczytywania obrazu docelowego.');
-      console.error(err);
-      targetImg = null;
+    }catch(e){
+      setStatus('Błąd wczytywania obrazu docelowego.'); console.error(e); targetImg=null;
     }
     enableBuildIfReady();
   });
 
+  // === budowa mozaiki ===
   buildBtn.addEventListener('click', async () => {
     if (!targetImg) return;
-    const tileSize = parseInt(tileSizeSel.value, 10) || 32;
+    const tileSize = parseInt(tileSizeSel.value,10) || 32;
     setStatus('Skaluję obraz docelowy do siatki…'); setProgress(0);
 
-    // Ustal siatkę bazową tak, aby kafle odwzorowały cały obraz
     const cols = Math.max(1, Math.floor(targetImg.naturalWidth / tileSize));
     const rows = Math.max(1, Math.floor(targetImg.naturalHeight / tileSize));
 
-    // Zbuduj mapę kolorów celu: downscale do (cols × rows)
     const gridColors = downscaleToGridColors(targetImg, cols, rows);
 
-    // Utwórz canvas wynikowy
     canvas.width = cols * tileSize;
     canvas.height = rows * tileSize;
-    ctx.fillStyle = '#fff';
-    ctx.fillRect(0,0,canvas.width, canvas.height);
+    ctx.fillStyle = '#fff'; ctx.fillRect(0,0,canvas.width,canvas.height);
 
-    // Tryb dopasowania
-    const mode = modeSel.value; // 'photo' | 'virtual' | 'gray'
-
-    // Szybkie indexy dla szarości
-    const tilesByY = (mode === 'gray') ? tileRecords.slice().sort((a,b)=>a.y-b.y) : null;
+    const mode = modeSel.value;
+    if (mode === 'gray' && !tileRecordsSortedByY){
+      tileRecordsSortedByY = tileRecords.slice().sort((a,b)=>a.y - b.y);
+    }
 
     setStatus('Układam mozaikę…');
-    const total = rows*cols; let done = 0;
+    const total = rows*cols; let done=0;
 
-    for (let y=0; y<rows; y++) {
-      for (let x=0; x<cols; x++) {
+    for (let y=0;y<rows;y++){
+      for (let x=0;x<cols;x++){
         const [r,g,b] = gridColors[y*cols + x];
-        if (mode === 'virtual') {
+        if (mode === 'virtual'){
+          ctx.fillStyle = `rgb(${r},${b},${g})`; // (kolejność w rgb nie ma znaczenia? zostaje normalnie)
           ctx.fillStyle = `rgb(${r},${g},${b})`;
           ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
         } else {
           let tile = null;
-          if (mode === 'gray') {
-            const yy = (r+g+b)/3;
-            tile = findNearestByBrightness(tilesByY, yy);
+          if (mode === 'gray'){
+            const yy = luma601(r,g,b);
+            tile = findNearestByBrightness(tileRecordsSortedByY, yy);
           } else {
-            tile = findNearestByRGB(tileRecords, r,g,b);
+            tile = findNearestByLab(tileRecords, r,g,b);
           }
           if (tile) drawImageCover(ctx, tile.img, x*tileSize, y*tileSize, tileSize, tileSize);
-          else {
-            // fallback: kolor
-            ctx.fillStyle = `rgb(${r},${g},${b})`;
-            ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize);
-          }
+          else { ctx.fillStyle = `rgb(${r},${g},${b})`; ctx.fillRect(x*tileSize, y*tileSize, tileSize, tileSize); }
         }
         done++;
       }
@@ -237,93 +226,117 @@
     setProgress(1);
     setStatus(`Gotowe: ${cols}×${rows} kafli (rozmiar ${tileSize}px)`);
     savePNGBtn.disabled = false;
-    lastCols = cols; lastRows = rows; lastTileSize = tileSize;
+    lastCols=cols; lastRows=rows; lastTileSize=tileSize;
   });
 
-  savePNGBtn.addEventListener('click', async () => {
+  // === zapis ===
+  savePNGBtn.addEventListener('click', () => {
     if (canvas.width === 0) return;
-    // Zapis PNG
     canvas.toBlob(b => downloadBlob(b, `mozaika_${lastCols}x${lastRows}_${lastTileSize}px.png`), 'image/png');
   });
 
-  // ====== Funkcje pomocnicze ======
-  function fileToImage(file) {
-    return new Promise((resolve, reject) => {
-      const url = URL.createObjectURL(file);
-      const img = new Image();
-      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
-      img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
-      img.src = url;
-      // iOS Safari: wymuś dekodowanie
-      if (img.decode) img.decode().catch(()=>{});
-    });
-  }
+  // === utilsy kolorystyczne ===
 
-  function averageRGB(data /* Uint8ClampedArray */) {
-    let r=0,g=0,b=0, n = data.length/4;
-    for (let i=0;i<data.length;i+=4){ r+=data[i]; g+=data[i+1]; b+=data[i+2]; }
-    return [Math.round(r/n), Math.round(g/n), Math.round(b/n)];
+  // gamma-2.2: liczymy średnią w LINEAR, potem wracamy do sRGB
+  function averageRGB_gammaCorrected(data){
+    const toLin = v => Math.pow(v/255, 2.2);
+    const toSrgb = v => Math.round(255 * Math.pow(Math.max(v,0), 1/2.2));
+    let rl=0, gl=0, bl=0; const n = data.length/4;
+    for (let i=0;i<data.length;i+=4){ rl+=toLin(data[i]); gl+=toLin(data[i+1]); bl+=toLin(data[i+2]); }
+    return [toSrgb(rl/n), toSrgb(gl/n), toSrgb(bl/n)];
   }
+  function luma601(r,g,b){ return 0.299*r + 0.587*g + 0.114*b; }
 
-  function downscaleToGridColors(img, cols, rows) {
-    const tmp = document.createElement('canvas');
-    tmp.width = cols; tmp.height = rows;
-    const tctx = tmp.getContext('2d', { willReadFrequently:true });
-    // cover: dopasuj cały obraz do siatki bez pasków
-    const sRatio = img.naturalWidth / img.naturalHeight;
-    const dRatio = cols / rows;
-    let sx, sy, sw, sh;
-    if (sRatio > dRatio) { // źródło szersze — przytnij boki
-      sh = img.naturalHeight; sw = Math.floor(sh * dRatio); sx = Math.floor((img.naturalWidth - sw)/2); sy = 0;
-    } else { // źródło wyższe — przytnij górę/dół
-      sw = img.naturalWidth; sh = Math.floor(sw / dRatio); sx = 0; sy = Math.floor((img.naturalHeight - sh)/2);
-    }
-    tctx.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
-    const id = tctx.getImageData(0,0,cols,rows).data;
-    const out = new Array(cols*rows);
-    for (let i=0, p=0;i<id.length;i+=4, p++) out[p] = [id[i], id[i+1], id[i+2]];
-    return out;
+  // sRGB D65 -> XYZ -> Lab, ΔE76
+  function srgbToXyz(r,g,b){
+    const inv = v => (v<=0.04045)? v/12.92 : Math.pow((v+0.055)/1.055, 2.4);
+    r = inv(r/255); g = inv(g/255); b = inv(b/255);
+    return {
+      x: r*0.4124564 + g*0.3575761 + b*0.1804375,
+      y: r*0.2126729 + g*0.7151522 + b*0.0721750,
+      z: r*0.0193339 + g*0.1191920 + b*0.9503041
+    };
   }
-
-  function findNearestByRGB(list, r0,g0,b0) {
-    let best = null, bestD = 1e12;
-    for (let i=0;i<list.length;i++) {
-      const [r,g,b] = list[i].avg;
-      const d = (r0-r)*(r0-r) + (g0-g)*(g0-g) + (b0-b)*(b0-b);
-      if (d < bestD) { bestD = d; best = list[i]; }
+  function xyzToLab(x,y,z){
+    const Xn=0.95047, Yn=1.00000, Zn=1.08883;
+    const f = t => (t>0.008856)? Math.cbrt(t) : (7.787*t + 16/116);
+    const fx=f(x/Xn), fy=f(y/Yn), fz=f(z/Zn);
+    return { L:116*fy-16, a:500*(fx-fy), b:200*(fy-fz) };
+  }
+  function rgbToLab(r,g,b){ const xyz = srgbToXyz(r,g,b); return xyzToLab(xyz.x, xyz.y, xyz.z); }
+  function deltaE76(L1,a1,b1, L2,a2,b2){
+    const dL=L1-L2, da=a1-a2, db=b1-b2;
+    return Math.sqrt(dL*dL + da*da + db*db);
+  }
+  function findNearestByLab(list, r0,g0,b0){
+    const t = rgbToLab(r0,g0,b0);
+    let best=null, bestD=1e12;
+    for (let i=0;i<list.length;i++){
+      const c = list[i].avg;
+      const q = rgbToLab(c[0],c[1],c[2]);
+      const d = deltaE76(t.L,t.a,t.b, q.L,q.a,q.b);
+      if (d<bestD){ bestD=d; best=list[i]; }
     }
     return best;
   }
 
-  function findNearestByBrightness(sortedByY, y0) {
-    // binaarne wyszukiwanie po jasności
+  // jasność: binarne
+  function findNearestByBrightness(sortedByY, y0){
     let lo=0, hi=sortedByY.length-1, best=sortedByY[0];
-    while (lo<=hi) {
-      const mid=(lo+hi)>>1; const cur=sortedByY[mid];
+    while (lo<=hi){
+      const mid=(lo+hi)>>1, cur=sortedByY[mid];
       if (Math.abs(cur.y - y0) < Math.abs(best.y - y0)) best = cur;
       if (cur.y < y0) lo = mid+1; else hi = mid-1;
     }
     return best;
   }
 
-  function drawImageCover(ctx, img, dx, dy, dw, dh) {
+  // downscale celu do siatki
+  function downscaleToGridColors(img, cols, rows){
+    const tmp = document.createElement('canvas');
+    tmp.width = cols; tmp.height = rows;
+    const tctx = tmp.getContext('2d', { willReadFrequently:true });
+    const sRatio = img.naturalWidth / img.naturalHeight;
+    const dRatio = cols / rows;
+    let sx, sy, sw, sh;
+    if (sRatio > dRatio){ sh = img.naturalHeight; sw = Math.floor(sh * dRatio); sx = Math.floor((img.naturalWidth - sw)/2); sy = 0; }
+    else { sw = img.naturalWidth; sh = Math.floor(sw / dRatio); sx = 0; sy = Math.floor((img.naturalHeight - sh)/2); }
+    tctx.drawImage(img, sx, sy, sw, sh, 0, 0, cols, rows);
+    const id = tctx.getImageData(0,0,cols,rows).data;
+    const out = new Array(cols*rows);
+    for (let i=0,p=0;i<id.length;i+=4,p++) out[p] = [id[i], id[i+1], id[i+2]];
+    return out;
+  }
+
+  function drawImageCover(ctx, img, dx, dy, dw, dh){
     const sRatio = img.naturalWidth / img.naturalHeight;
     const dRatio = dw / dh;
     let sx, sy, sw, sh;
-    if (sRatio > dRatio) { sh = img.naturalHeight; sw = Math.floor(sh * dRatio); sx = Math.floor((img.naturalWidth - sw)/2); sy = 0; }
+    if (sRatio > dRatio){ sh = img.naturalHeight; sw = Math.floor(sh * dRatio); sx = Math.floor((img.naturalWidth - sw)/2); sy = 0; }
     else { sw = img.naturalWidth; sh = Math.floor(sw / dRatio); sx = 0; sy = Math.floor((img.naturalHeight - sh)/2); }
     ctx.imageSmoothingEnabled = true;
     ctx.imageSmoothingQuality = 'high';
     ctx.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
   }
 
-  function downloadBlob(blob, filename) {
+  function fileToImage(file){
+    return new Promise((resolve, reject) => {
+      const url = URL.createObjectURL(file);
+      const img = new Image();
+      img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+      img.onerror = e => { URL.revokeObjectURL(url); reject(e); };
+      img.src = url;
+      if (img.decode) img.decode().catch(()=>{});
+    });
+  }
+
+  function downloadBlob(blob, filename){
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     document.body.appendChild(a);
     a.click();
-    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 0);
+    setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); }, 0);
   }
 })();
 </script>
